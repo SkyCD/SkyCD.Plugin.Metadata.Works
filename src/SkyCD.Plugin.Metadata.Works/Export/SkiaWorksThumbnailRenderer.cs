@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
-using SkyCD.Plugin.Preview.Export;
+using SkyCD.Plugin.Imaging;
 
 namespace SkyCD.Plugin.Metadata.Works.Export;
 
@@ -50,46 +49,26 @@ public sealed class SkiaWorksThumbnailRenderer : IWorksThumbnailRenderer
         int maxCharacters,
         CancellationToken cancellationToken)
     {
-        using var page = SkiaPageRenderer.TryCreate(maxDimension);
+        using var page = DocumentThumbnailRenderer.TryCreate(maxDimension);
         if (page is null)
         {
             return null;
         }
 
-        var font = page.GetFont(SKFontStyle.Normal);
-        var finished = false;
-
         foreach (var paragraph in paragraphs)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (finished)
+
+            if (!page.TryDrawText(paragraph, maxCharacters: maxCharacters, countWhitespace: true))
             {
                 break;
             }
 
-            // The sample is a run of single-line paragraphs, so a paragraph break is a hard line break.
-            foreach (var token in SkiaPageText.TokenizePreservingNewlines(paragraph))
+            // Each Works paragraph ends with a hard line break.
+            page.AdvanceLine();
+            if (page.IsFinished)
             {
-                if (token == "\n")
-                {
-                    page.AdvanceLine();
-                    finished = page.IsFinished;
-                }
-                else
-                {
-                    finished = !page.TryDrawToken(font, token, maxCharacters: maxCharacters, countWhitespace: true);
-                }
-
-                if (finished)
-                {
-                    break;
-                }
-            }
-
-            if (!finished)
-            {
-                page.AdvanceLine();
-                finished = page.IsFinished;
+                break;
             }
         }
 
