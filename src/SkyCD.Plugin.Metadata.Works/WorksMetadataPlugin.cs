@@ -20,8 +20,29 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// rather than published as an empty string or zero, which keeps "unknown" distinguishable from "none".
 /// Password-protected documents are never decrypted, and no credential is requested, guessed or stored.
 /// </remarks>
-public sealed class WorksMetadataPlugin : IMediaMetadataCapability
+public sealed class WorksMetadataPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Works Metadata";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
+        input.File is not null && input.FileSource is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    {
+        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
+        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+
     private const uint TitleProperty = 2;
     private const uint SubjectProperty = 3;
     private const uint AuthorProperty = 4;
