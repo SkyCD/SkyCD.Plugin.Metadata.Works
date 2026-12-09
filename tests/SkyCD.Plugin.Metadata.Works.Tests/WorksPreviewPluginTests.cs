@@ -30,7 +30,7 @@ public class WorksPreviewPluginTests
         Assert.Equal(["application/vnd.ms-works"], descriptor.ContentTypes);
         Assert.Equal("skycd.works.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -39,10 +39,9 @@ public class WorksPreviewPluginTests
         var document = WorksFixtures.Works4WithBody(Body);
         var plugin = new WorksPreviewPlugin(new WorksPluginOptions(maxThumbnailDimension: 320));
 
-        var result = await plugin.GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
 
         var bytes = artifact.Data.ToArray();
@@ -96,7 +95,7 @@ public class WorksPreviewPluginTests
 
         var result = await PreviewAsync(WorksFixtures.Works4WithEmbeddedPreview(image), renderer);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
         Assert.Equal(image, artifact.Data.ToArray());
         Assert.Equal(0, renderer.CallCount);
@@ -110,7 +109,7 @@ public class WorksPreviewPluginTests
 
         var result = await PreviewAsync(WorksFixtures.Works4WithEmbeddedPreview(image), renderer);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/jpeg", artifact.ContentType);
         Assert.Equal(image, artifact.Data.ToArray());
     }
@@ -120,10 +119,9 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.Flat(version: 2);
 
-        var result = await new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -131,24 +129,22 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.Works4WithBody("Too short");
 
-        var result = await new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
     public async Task MissingRenderer_LeavesTheSourceUnread()
     {
         var document = WorksFixtures.Works4WithBody(Body);
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new WorksPreviewPlugin(WorksPluginOptions.Default,
             new StubRenderer(available: false, image: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            Item(document), source, progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, source, null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
     }
 
@@ -156,14 +152,13 @@ public class WorksPreviewPluginTests
     public async Task RendererWithoutAnImage_ProducesNoArtifact()
     {
         var document = WorksFixtures.Works4WithBody(Body);
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new WorksPreviewPlugin(WorksPluginOptions.Default,
             new StubRenderer(available: true, image: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            Item(document), source, progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, source, null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -171,8 +166,7 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.Works4WithDamagedBodyChain();
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None));
+        await Assert.ThrowsAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
@@ -181,8 +175,7 @@ public class WorksPreviewPluginTests
         var document = WorksFixtures.EncryptedWrapper();
 
         await Assert.ThrowsAsync<WorksAuthenticationRequiredException>(
-            () => new WorksPreviewPlugin().GeneratePreviewAsync(
-                Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None));
+            () => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
@@ -190,20 +183,18 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.NotWorks();
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None));
+        await Assert.ThrowsAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var document = WorksFixtures.Works4WithBody(Body);
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), source, progress: null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GetPreviewAsync(new WorksPreviewPlugin(), source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -212,10 +203,9 @@ public class WorksPreviewPluginTests
     public async Task ReadingChargesTheSourceOnce()
     {
         var document = WorksFixtures.Works4WithBody(Body);
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new WorksPreviewPlugin().GeneratePreviewAsync(
-            Item(document), source, progress: null, CancellationToken.None);
+        await GetPreviewAsync(new WorksPreviewPlugin(), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -228,10 +218,9 @@ public class WorksPreviewPluginTests
         var renderer = new StubRenderer(available: true, image: StubPng);
         var plugin = new WorksPreviewPlugin(new WorksPluginOptions(maxTextCharacters: 80), renderer);
 
-        var result = await plugin.GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
         Assert.InRange(renderer.RenderedCharacters, 64, 80);
         Assert.Equal(80, renderer.MaxCharacters);
     }
@@ -244,19 +233,15 @@ public class WorksPreviewPluginTests
         var plugin = new WorksPreviewPlugin(WorksPluginOptions.Default,
             new StubRenderer(available: true, image: StubPng));
 
-        await plugin.GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress, CancellationToken.None);
+        await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), progress, CancellationToken.None);
 
         Assert.NotEmpty(progress.Values);
         Assert.Equal(1, progress.Values[^1]);
         Assert.All(progress.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    private static Task<MediaPreviewResult> PreviewAsync(byte[] document, IWorksThumbnailRenderer renderer) =>
-        new WorksPreviewPlugin(WorksPluginOptions.Default, renderer).GeneratePreviewAsync(
-            Item(document), new ByteArrayMediaSource(document), progress: null, CancellationToken.None);
-
-    private static MediaItem Item(byte[] document) => new(".wps", "application/vnd.ms-works", document.Length);
+    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] document, IWorksThumbnailRenderer renderer) =>
+        GetPreviewAsync(new WorksPreviewPlugin(WorksPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
     private sealed class StubRenderer(bool available, byte[]? image) : IWorksThumbnailRenderer
     {
@@ -293,4 +278,12 @@ public class WorksPreviewPluginTests
 
         public void Report(MediaProgress value) => Values.Add(value.Fraction);
     }
+
+    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(WorksPreviewPlugin gatherer,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        var properties = await WorksMetadataPluginTests.GatherAsync(gatherer, source, progress, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
+
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -19,8 +20,20 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// delegated to <see cref="IWorksThumbnailRenderer"/> so a missing rasterizer degrades to metadata only, and
 /// generation never changes or blocks metadata extraction. Encrypted documents are never decrypted.
 /// </remarks>
-public sealed class WorksPreviewPlugin : IMediaPreviewCapability
+public sealed class WorksPreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Works Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private readonly WorksPluginOptions options;
     private readonly IWorksThumbnailRenderer renderer;
 
@@ -44,30 +57,31 @@ public sealed class WorksPreviewPlugin : IMediaPreviewCapability
     public MediaDescriptor Descriptor =>
         new(WorksSchema.Extensions, WorksSchema.ContentTypes, WorksSchema.Preview);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         // Checked before any read: with no rasterizer there is nothing to produce, so the source budget is
         // left untouched and the metadata capability carries the result alone.
         if (!renderer.IsAvailable)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         try
         {
-            var preview = await WorksPreviewSourceReader.ReadAsync(item, source, options, cancellationToken)
+            var preview = await WorksPreviewSourceReader.ReadAsync(input, properties, options, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.4));
+            input.Progress?.Report(new MediaProgress(0.4));
 
             if (preview.EmbeddedImage is { Length: > 0 } image && preview.EmbeddedContentType is { } contentType)
             {
-                progress?.Report(new MediaProgress(1));
-                return new MediaPreviewResult([new MediaPreviewArtifact(contentType, image)]);
+                input.Progress?.Report(new MediaProgress(1));
+                properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(contentType, image);
+                return MetadataGatheringResult.Success(SourceId);
             }
 
             var paragraphs = WorksTextSampleReader.Read(preview.TextBody, preview.IsWideText,
@@ -75,8 +89,8 @@ public sealed class WorksPreviewPlugin : IMediaPreviewCapability
             if (paragraphs.Count == 0)
             {
                 // A flat file or a body without a readable text run has no honest image to show.
-                progress?.Report(new MediaProgress(1));
-                return new MediaPreviewResult([]);
+                input.Progress?.Report(new MediaProgress(1));
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
             var png = await renderer
@@ -84,14 +98,15 @@ public sealed class WorksPreviewPlugin : IMediaPreviewCapability
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            progress?.Report(new MediaProgress(1));
+            input.Progress?.Report(new MediaProgress(1));
 
             if (png is null || png.Length == 0)
             {
-                return new MediaPreviewResult([]);
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
-            return new MediaPreviewResult([new MediaPreviewArtifact("image/png", png)]);
+            properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/png", png);
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WorksDecodeException
                                               or WorksAuthenticationRequiredException

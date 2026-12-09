@@ -27,21 +27,12 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const uint TitleProperty = 2;
     private const uint SubjectProperty = 3;
@@ -80,26 +71,26 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(WorksSchema.Extensions, WorksSchema.ContentTypes, WorksSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         try
         {
-            var extracted = await WorksSourceReader.ReadAllAsync(item, source, options, cancellationToken)
+            var extracted = await WorksSourceReader.ReadAllAsync(input, properties, options, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.5));
+            input.Progress?.Report(new MediaProgress(0.5));
 
             cancellationToken.ThrowIfCancellationRequested();
             var document = new WorksDocument(extracted.FormatVersion, extracted.Storage, extracted.Summary,
                 extracted.DocumentSummary);
-            progress?.Report(new MediaProgress(0.9));
+            input.Progress?.Report(new MediaProgress(0.9));
 
-            var values = BuildValues(document);
-            progress?.Report(new MediaProgress(1));
-            return new MediaExtractionResult(values);
+            WriteProperties(properties, document);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WorksDecodeException
                                               or WorksAuthenticationRequiredException
@@ -114,42 +105,38 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private static List<MediaMetadataValue> BuildValues(WorksDocument document)
+    private static void WriteProperties(IDictionary<string, object> properties, WorksDocument document)
     {
-        var values = new List<MediaMetadataValue>
-        {
-            new(WorksSchema.Container, MediaMetadataType.Text, Text: "works"),
-            new(WorksSchema.Storage, MediaMetadataType.Text, Text: document.Storage),
-            new(WorksSchema.FormatVersion, MediaMetadataType.Text, Text: document.FormatVersion)
-        };
+        properties[WorksSchema.Container] = "works";
+        properties[WorksSchema.Storage] = document.Storage;
+        properties[WorksSchema.FormatVersion] = document.FormatVersion;
 
         var summary = document.Summary;
-        AddText(values, WorksSchema.Title, Text(summary, TitleProperty));
-        AddText(values, WorksSchema.Subject, Text(summary, SubjectProperty));
-        AddText(values, WorksSchema.Author, Text(summary, AuthorProperty));
-        AddText(values, WorksSchema.Keywords, Text(summary, KeywordsProperty));
-        AddText(values, WorksSchema.Comments, Text(summary, CommentsProperty));
-        AddText(values, WorksSchema.Template, Text(summary, TemplateProperty));
-        AddText(values, WorksSchema.LastSavedBy, Text(summary, LastSavedByProperty));
-        AddText(values, WorksSchema.RevisionNumber, Text(summary, RevisionNumberProperty));
-        AddText(values, WorksSchema.ApplicationName, Text(summary, ApplicationNameProperty));
+        AddText(properties, WorksSchema.Title, Text(summary, TitleProperty));
+        AddText(properties, WorksSchema.Subject, Text(summary, SubjectProperty));
+        AddText(properties, WorksSchema.Author, Text(summary, AuthorProperty));
+        AddText(properties, WorksSchema.Keywords, Text(summary, KeywordsProperty));
+        AddText(properties, WorksSchema.Comments, Text(summary, CommentsProperty));
+        AddText(properties, WorksSchema.Template, Text(summary, TemplateProperty));
+        AddText(properties, WorksSchema.LastSavedBy, Text(summary, LastSavedByProperty));
+        AddText(properties, WorksSchema.RevisionNumber, Text(summary, RevisionNumberProperty));
+        AddText(properties, WorksSchema.ApplicationName, Text(summary, ApplicationNameProperty));
 
         var documentSummary = document.DocumentSummary;
-        AddText(values, WorksSchema.Category, Text(documentSummary, CategoryProperty));
-        AddText(values, WorksSchema.Manager, Text(documentSummary, ManagerProperty));
-        AddText(values, WorksSchema.Company, Text(documentSummary, CompanyProperty));
-        AddText(values, WorksSchema.ContentStatus, Text(documentSummary, ContentStatusProperty));
-        AddText(values, WorksSchema.Language, Text(documentSummary, LanguageProperty));
+        AddText(properties, WorksSchema.Category, Text(documentSummary, CategoryProperty));
+        AddText(properties, WorksSchema.Manager, Text(documentSummary, ManagerProperty));
+        AddText(properties, WorksSchema.Company, Text(documentSummary, CompanyProperty));
+        AddText(properties, WorksSchema.ContentStatus, Text(documentSummary, ContentStatusProperty));
+        AddText(properties, WorksSchema.Language, Text(documentSummary, LanguageProperty));
 
-        AddTimestamp(values, WorksSchema.LastPrintedAt, Timestamp(summary, LastPrintedProperty));
-        AddTimestamp(values, WorksSchema.CreatedAt, Timestamp(summary, CreatedProperty));
-        AddTimestamp(values, WorksSchema.ModifiedAt, Timestamp(summary, ModifiedProperty));
+        AddTimestamp(properties, WorksSchema.LastPrintedAt, Timestamp(summary, LastPrintedProperty));
+        AddTimestamp(properties, WorksSchema.CreatedAt, Timestamp(summary, CreatedProperty));
+        AddTimestamp(properties, WorksSchema.ModifiedAt, Timestamp(summary, ModifiedProperty));
 
-        AddPositiveInteger(values, WorksSchema.PageCount, Integer(summary, PageCountProperty));
-        AddPositiveInteger(values, WorksSchema.WordCount, Integer(summary, WordCountProperty));
-        AddPositiveInteger(values, WorksSchema.CharacterCount, Integer(summary, CharacterCountProperty));
+        AddPositiveInteger(properties, WorksSchema.PageCount, Integer(summary, PageCountProperty));
+        AddPositiveInteger(properties, WorksSchema.WordCount, Integer(summary, WordCountProperty));
+        AddPositiveInteger(properties, WorksSchema.CharacterCount, Integer(summary, CharacterCountProperty));
 
-        return values;
     }
 
     private static string? Text(IReadOnlyDictionary<uint, object> values, uint propertyId)
@@ -173,27 +160,27 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
     private static DateTimeOffset? Timestamp(IReadOnlyDictionary<uint, object> values, uint propertyId) =>
         values.TryGetValue(propertyId, out var value) && value is DateTimeOffset timestamp ? timestamp : null;
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+            properties[key] = text;
         }
     }
 
-    private static void AddTimestamp(List<MediaMetadataValue> values, string key, DateTimeOffset? timestamp)
+    private static void AddTimestamp(IDictionary<string, object> properties, string key, DateTimeOffset? timestamp)
     {
         if (timestamp is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: value));
+            properties[key] = value;
         }
     }
 
-    private static void AddPositiveInteger(List<MediaMetadataValue> values, string key, long? number)
+    private static void AddPositiveInteger(IDictionary<string, object> properties, string key, long? number)
     {
         if (number is > 0)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: number));
+            properties[key] = number.Value;
         }
     }
 }

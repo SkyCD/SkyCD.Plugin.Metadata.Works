@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -90,7 +91,7 @@ public class WorksMetadataPluginTests
         Assert.Equal("works", Text(result, WorksSchema.Container));
         Assert.Equal("flat", Text(result, WorksSchema.Storage));
         Assert.Equal("2", Text(result, WorksSchema.FormatVersion));
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.Title);
+        Assert.DoesNotContain(WorksSchema.Title, result.Keys);
     }
 
     [Fact]
@@ -106,8 +107,8 @@ public class WorksMetadataPluginTests
     {
         var result = await ExtractAsync(WorksFixtures.Works3());
 
-        Assert.Equal(3, result.Values.Count);
-        Assert.All(result.Values, value => Assert.Equal(MediaMetadataType.Text, value.Type));
+        Assert.Equal(3, result.Count);
+        Assert.All(result.Values, value => Assert.IsType<string>(value));
         Assert.Equal("compound", Text(result, WorksSchema.Storage));
     }
 
@@ -169,8 +170,8 @@ public class WorksMetadataPluginTests
 
         var result = await ExtractAsync(WorksFixtures.Works3(summary, []));
 
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.PageCount);
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.WordCount);
+        Assert.DoesNotContain(WorksSchema.PageCount, result.Keys);
+        Assert.DoesNotContain(WorksSchema.WordCount, result.Keys);
     }
 
     [Fact]
@@ -185,8 +186,8 @@ public class WorksMetadataPluginTests
 
         var result = await ExtractAsync(WorksFixtures.Works3(summary, []));
 
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.Title);
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.Author);
+        Assert.DoesNotContain(WorksSchema.Title, result.Keys);
+        Assert.DoesNotContain(WorksSchema.Author, result.Keys);
     }
 
     [Fact]
@@ -216,7 +217,7 @@ public class WorksMetadataPluginTests
         Assert.Equal("works", Text(result, WorksSchema.Container));
         Assert.Equal("compound", Text(result, WorksSchema.Storage));
         Assert.Equal("3", Text(result, WorksSchema.FormatVersion));
-        Assert.DoesNotContain(result.Values, value => value.Key == WorksSchema.Title);
+        Assert.DoesNotContain(WorksSchema.Title, result.Keys);
     }
 
     [Theory]
@@ -262,11 +263,10 @@ public class WorksMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var document = WorksFixtures.Works3();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new WorksMetadataPlugin(new WorksPluginOptions(maxSourceBytes: document.Length - 1));
 
-        await Assert.ThrowsAsync<WorksSourceTooLargeException>(() => plugin.ExtractAsync(
-            Item(document), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<WorksSourceTooLargeException>(() => GatherAsync(plugin, source, null, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -276,12 +276,11 @@ public class WorksMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var document = WorksFixtures.Works3();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new WorksMetadataPlugin().ExtractAsync(
-            Item(document), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new WorksMetadataPlugin(), source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -293,16 +292,8 @@ public class WorksMetadataPluginTests
         var result = await ExtractAsync(WorksFixtures.Works4(
             WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary()));
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(WorksSchema.Metadata.Fields, field => field.Key == key));
     }
 
     [Fact]
@@ -320,10 +311,9 @@ public class WorksMetadataPluginTests
     public async Task ReadingChargesTheSourceOnceAndNeverTouchesTheFilesystem()
     {
         var document = WorksFixtures.Works4(WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary());
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new WorksMetadataPlugin().ExtractAsync(
-            Item(document), source, null, CancellationToken.None);
+        await GatherAsync(new WorksMetadataPlugin(), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -335,31 +325,24 @@ public class WorksMetadataPluginTests
         var reports = new CollectingProgress();
         var document = WorksFixtures.Works3(WorksFixtures.Text(2, "Progress"));
 
-        await new WorksMetadataPlugin().ExtractAsync(
-            Item(document), new ByteArrayMediaSource(document), reports, CancellationToken.None);
+        await GatherAsync(new WorksMetadataPlugin(), new ByteArrayMetadataStream(document), reports, CancellationToken.None);
 
         Assert.NotEmpty(reports.Values);
         Assert.Equal(1, reports.Values[^1]);
         Assert.All(reports.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    internal static Task<MediaExtractionResult> ExtractAsync(byte[] document) =>
-        new WorksMetadataPlugin().ExtractAsync(
-            Item(document),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+    internal static Task<Dictionary<string, object>> ExtractAsync(byte[] document) =>
+        GatherAsync(new WorksMetadataPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-    internal static MediaItem Item(byte[] document) => new(".wps", "application/vnd.ms-works", document.Length);
+    internal static string? Text(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as string;
 
-    internal static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    internal static long? Integer(Dictionary<string, object> result, string key) =>
+        result.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    internal static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
-
-    internal static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    internal static DateTimeOffset? Timestamp(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as DateTimeOffset?;
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
     {
@@ -367,4 +350,17 @@ public class WorksMetadataPluginTests
 
         public void Report(MediaProgress value) => Values.Add(value.Fraction);
     }
+
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture.wps", source) { Progress = progress })
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.wps"), properties, input, token);
+            return properties;
+        }
+    }
+
 }
