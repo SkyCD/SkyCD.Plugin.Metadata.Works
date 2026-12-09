@@ -1,3 +1,5 @@
+using System.IO;
+using System.Collections.Generic;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,56 +37,67 @@ internal static class WorksSourceReader
     private static ReadOnlySpan<byte> ChnkWks => [0x43, 0x48, 0x4E, 0x4B, 0x57, 0x4B, 0x53];
 
     public static async Task<WorksSource> ReadAllAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
         WorksPluginOptions options,
         CancellationToken cancellationToken)
     {
-        var buffer = await ReadBytesAsync(item, source, options, cancellationToken).ConfigureAwait(false);
+        var buffer = await ReadBytesAsync(input, properties, options.MaxSourceBytes, cancellationToken).ConfigureAwait(false);
         return ParseBuffer(buffer, options);
     }
 
     /// <summary>Reads the whole bounded source, charging the host budget exactly once.</summary>
     internal static async Task<byte[]> ReadBytesAsync(
-        MediaItem item,
-        IMediaSource source,
-        WorksPluginOptions options,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
+        long maxSourceBytes,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var length = source.Length > 0 ? source.Length : item.Length;
-        if (length <= 0)
-        {
-            throw new WorksDecodeException("the source is empty");
-        }
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length :
+            properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : (long?)null;
+        var limit = Math.Min(maxSourceBytes, int.MaxValue);
+        if (length > limit)
+            throw new WorksSourceTooLargeException(length.Value, maxSourceBytes);
 
-        if (length > options.MaxSourceBytes || length > int.MaxValue)
+        byte[] bytes;
+        if (length is >= 0)
         {
-            throw new WorksSourceTooLargeException(length, options.MaxSourceBytes);
-        }
-
-        var buffer = new byte[length];
-        var offset = 0L;
-        while (offset < length)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var count = (int)Math.Min(ChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
+            bytes = new byte[length.Value];
+            try
             {
-                throw new WorksDecodeException($"the source returned {chunk.Length} of {count} requested bytes");
+                await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (EndOfStreamException exception)
+            {
+                throw new WorksDecodeException("the source ended before its reported length", exception);
+            }
+        }
+        else
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[(int)Math.Min(ChunkBytes, limit + 1)];
+            while (true)
+            {
+                var count = (int)Math.Min(chunk.Length, limit - buffer.Length + 1);
+                var read = await source.ReadAsync(chunk.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (read > limit - buffer.Length)
+                    throw new WorksSourceTooLargeException(buffer.Length + read, maxSourceBytes);
+
+                buffer.Write(chunk, 0, read);
             }
 
-            chunk.Span.CopyTo(buffer.AsSpan((int)offset, count));
-            offset += count;
+            bytes = buffer.ToArray();
         }
 
-        return buffer;
+        if (bytes.Length == 0)
+            throw new WorksDecodeException("the source is empty");
+
+        return bytes;
     }
 
     /// <summary>

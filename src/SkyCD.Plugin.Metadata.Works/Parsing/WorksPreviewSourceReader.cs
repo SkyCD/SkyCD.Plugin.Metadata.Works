@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -30,12 +31,12 @@ internal static class WorksPreviewSourceReader
     private static ReadOnlySpan<byte> JpegSignature => [0xFF, 0xD8, 0xFF];
 
     public static async Task<WorksPreviewSource> ReadAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
         WorksPluginOptions options,
         CancellationToken cancellationToken)
     {
-        var buffer = await WorksSourceReader.ReadBytesAsync(item, source, options, cancellationToken)
+        var buffer = await WorksSourceReader.ReadBytesAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
         if (!CompoundFile.HasSignature(buffer))
