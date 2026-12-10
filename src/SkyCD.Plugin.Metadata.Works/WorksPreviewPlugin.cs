@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -80,7 +81,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
             if (preview.EmbeddedImage is { Length: > 0 } image && preview.EmbeddedContentType is { } contentType)
             {
                 input.Progress?.Report(new MediaProgress(1));
-                properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(contentType, image);
+                properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(contentType, image);
                 return MetadataGatheringResult.Success(SourceId);
             }
 
@@ -105,7 +106,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
                 return MetadataGatheringResult.Skip(SourceId);
             }
 
-            properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/png", png);
+            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WorksDecodeException
