@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -14,7 +15,7 @@ public static class WorksSchema
     public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.works.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string Storage = "Storage";
@@ -75,5 +76,5 @@ public static class WorksSchema
         new MediaMetadataField(CharacterCount)
     ]);
 
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
