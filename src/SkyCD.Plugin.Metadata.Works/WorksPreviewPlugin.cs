@@ -80,7 +80,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
             if (preview.EmbeddedImage is { Length: > 0 } image && preview.EmbeddedContentType is { } contentType)
             {
                 input.Progress?.Report(new MediaProgress(1));
-                properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(contentType, image);
+                properties[KnownPropertyKeys.Thumbnail] = image;
                 return MetadataGatheringResult.Success(SourceId);
             }
 
@@ -105,7 +105,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
                 return MetadataGatheringResult.Skip(SourceId);
             }
 
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
+            properties[KnownPropertyKeys.Thumbnail] = png;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WorksDecodeException
