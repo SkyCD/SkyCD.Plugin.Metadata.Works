@@ -14,14 +14,13 @@ namespace SkyCD.Plugin.Metadata.Works.Tests;
 public class WorksMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsOnlyWorksWordProcessorSourcesAndAVersionedSchema()
+    public void Descriptor_ClaimsOnlyWorksWordProcessorSources()
     {
         var descriptor = new WorksMetadataPlugin();
 
         Assert.Equal([".wps"], descriptor.SupportedExtensions);
         Assert.Equal(["application/vnd.ms-works"], descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.works.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(1, descriptor.OutputSchemaVersion);
+
     }
 
     [Fact]
@@ -283,16 +282,6 @@ public class WorksMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new WorksMetadataPlugin(), source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var result = await ExtractAsync(WorksFixtures.Works4(
-            WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary()));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, WorksSchema.MetadataPropertyKeys));
     }
 
     [Fact]

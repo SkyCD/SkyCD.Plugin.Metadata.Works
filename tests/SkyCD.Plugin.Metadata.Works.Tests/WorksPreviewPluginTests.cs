@@ -23,15 +23,13 @@ public class WorksPreviewPluginTests
     private static readonly byte[] StubPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     [Fact]
-    public void Descriptor_ClaimsOnlyWorksSourcesAndAVersionedPreviewSchema()
+    public void Descriptor_ClaimsOnlyWorksSources()
     {
         var descriptor = new WorksPreviewPlugin();
 
         Assert.Equal([".wps"], descriptor.SupportedExtensions);
         Assert.Equal(["application/vnd.ms-works"], descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.works.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

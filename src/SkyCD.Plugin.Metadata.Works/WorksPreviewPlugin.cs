@@ -23,7 +23,7 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// </remarks>
 public sealed class WorksPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => WorksSchema.PreviewSchemaId;
     public string DisplayName => "Works Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -53,10 +53,6 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public string OutputSchemaId => WorksSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => WorksSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => WorksSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => WorksSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => WorksSchema.ContentTypes;
     public int GatheringPriority => 0;

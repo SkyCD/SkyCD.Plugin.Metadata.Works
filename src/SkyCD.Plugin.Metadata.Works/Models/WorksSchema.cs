@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Works.Models;
 public static class WorksSchema
 {
     public const string MetadataSchemaId = "skycd.works.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.works.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string Storage = "Storage";
@@ -49,31 +47,4 @@ public static class WorksSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.ms-works"];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        Storage,
-        FormatVersion,
-        Title,
-        Subject,
-        Author,
-        Keywords,
-        Comments,
-        Template,
-        LastSavedBy,
-        RevisionNumber,
-        ApplicationName,
-        Category,
-        Manager,
-        Company,
-        ContentStatus,
-        Language,
-        CreatedAt,
-        ModifiedAt,
-        LastPrintedAt,
-        PageCount,
-        WordCount,
-        CharacterCount
-    ];
-
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }
