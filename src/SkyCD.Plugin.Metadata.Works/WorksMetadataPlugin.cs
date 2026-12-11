@@ -70,10 +70,10 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => WorksSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => WorksSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => WorksSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => WorksSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => WorksSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => WorksSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

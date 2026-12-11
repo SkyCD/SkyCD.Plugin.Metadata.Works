@@ -18,8 +18,8 @@ public class WorksMetadataPluginTests
     {
         var descriptor = new WorksMetadataPlugin();
 
-        Assert.Equal([".wps"], descriptor.FileExtensions);
-        Assert.Equal(["application/vnd.ms-works"], descriptor.FileContentTypes);
+        Assert.Equal([".wps"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/vnd.ms-works"], descriptor.SupportedContentTypes);
         Assert.Equal("skycd.works.metadata", descriptor.OutputSchemaId);
         Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
