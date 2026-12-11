@@ -16,7 +16,7 @@ public class WorksMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyWorksWordProcessorSources()
     {
-        var descriptor = new WorksMetadataPlugin();
+        var descriptor = new WorksMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal([".wps"], descriptor.SupportedExtensions);
         Assert.Equal(["application/vnd.ms-works"], descriptor.SupportedContentTypes);
@@ -263,7 +263,7 @@ public class WorksMetadataPluginTests
     {
         var document = WorksFixtures.Works3();
         var source = new ByteArrayMetadataStream(document);
-        var plugin = new WorksMetadataPlugin(new WorksPluginOptions(maxSourceBytes: document.Length - 1));
+        var plugin = new WorksMetadataPlugin(new RecordingTranslationRegistry(), new WorksPluginOptions(maxSourceBytes: document.Length - 1));
 
         await Assert.ThrowsAsync<WorksSourceTooLargeException>(() => GatherAsync(plugin, source, null, CancellationToken.None));
 
@@ -279,7 +279,7 @@ public class WorksMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new WorksMetadataPlugin(), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new WorksMetadataPlugin(new RecordingTranslationRegistry()), source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -301,7 +301,7 @@ public class WorksMetadataPluginTests
         var document = WorksFixtures.Works4(WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary());
         var source = new ByteArrayMetadataStream(document);
 
-        await GatherAsync(new WorksMetadataPlugin(), source, null, CancellationToken.None);
+        await GatherAsync(new WorksMetadataPlugin(new RecordingTranslationRegistry()), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -313,7 +313,7 @@ public class WorksMetadataPluginTests
         var reports = new CollectingProgress();
         var document = WorksFixtures.Works3(WorksFixtures.Text(2, "Progress"));
 
-        await GatherAsync(new WorksMetadataPlugin(), new ByteArrayMetadataStream(document), reports, CancellationToken.None);
+        await GatherAsync(new WorksMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream(document), reports, CancellationToken.None);
 
         Assert.NotEmpty(reports.Values);
         Assert.Equal(1, reports.Values[^1]);
@@ -321,7 +321,7 @@ public class WorksMetadataPluginTests
     }
 
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] document) =>
-        GatherAsync(new WorksMetadataPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None);
+        GatherAsync(new WorksMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
     internal static string? Text(Dictionary<string, object> result, string key) =>
         result.GetValueOrDefault(key) as string;

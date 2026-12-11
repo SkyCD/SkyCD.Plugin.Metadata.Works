@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,14 +56,12 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
 
     private readonly WorksPluginOptions options;
 
-    public WorksMetadataPlugin()
-        : this(WorksPluginOptions.Default)
+    public WorksMetadataPlugin(ITranslationRegistry registry, WorksPluginOptions? options = null)
     {
-    }
-
-    public WorksMetadataPlugin(WorksPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? WorksPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(WorksMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Works.Translations."));
     }
 
     public IReadOnlyList<string> SupportedExtensions => WorksSchema.Extensions;
