@@ -16,12 +16,12 @@ public class WorksMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyWorksWordProcessorSourcesAndAVersionedSchema()
     {
-        var descriptor = new WorksMetadataPlugin().Descriptor;
+        var descriptor = new WorksMetadataPlugin();
 
-        Assert.Equal([".wps"], descriptor.Extensions);
-        Assert.Equal(["application/vnd.ms-works"], descriptor.ContentTypes);
-        Assert.Equal("skycd.works.metadata", descriptor.SchemaId);
-        Assert.Equal(1, descriptor.SchemaVersion);
+        Assert.Equal([".wps"], descriptor.FileExtensions);
+        Assert.Equal(["application/vnd.ms-works"], descriptor.FileContentTypes);
+        Assert.Equal("skycd.works.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
@@ -288,12 +288,11 @@ public class WorksMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = WorksSchema.Metadata;
         var result = await ExtractAsync(WorksFixtures.Works4(
             WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary()));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, WorksSchema.Metadata.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, WorksSchema.MetadataPropertyKeys));
     }
 
     [Fact]

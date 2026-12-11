@@ -49,8 +49,7 @@ public static class WorksSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.ms-works"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Container,
         Storage,
         FormatVersion,
@@ -74,7 +73,7 @@ public static class WorksSchema
         PageCount,
         WordCount,
         CharacterCount
-    ]);
+    ];
 
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

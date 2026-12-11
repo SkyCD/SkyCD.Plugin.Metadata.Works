@@ -25,13 +25,13 @@ public class WorksPreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyWorksSourcesAndAVersionedPreviewSchema()
     {
-        var descriptor = new WorksPreviewPlugin().Descriptor;
+        var descriptor = new WorksPreviewPlugin();
 
-        Assert.Equal([".wps"], descriptor.Extensions);
-        Assert.Equal(["application/vnd.ms-works"], descriptor.ContentTypes);
-        Assert.Equal("skycd.works.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal([".wps"], descriptor.FileExtensions);
+        Assert.Equal(["application/vnd.ms-works"], descriptor.FileContentTypes);
+        Assert.Equal("skycd.works.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]

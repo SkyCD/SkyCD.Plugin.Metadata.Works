@@ -22,11 +22,9 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// </remarks>
 public sealed class WorksMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Works Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -68,8 +66,14 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        WorksSchema.Metadata with { Extensions = WorksSchema.Extensions, ContentTypes = WorksSchema.ContentTypes };
+    public string OutputSchemaId => WorksSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => WorksSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => WorksSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => WorksSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => WorksSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
