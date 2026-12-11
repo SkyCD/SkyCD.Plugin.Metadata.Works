@@ -293,7 +293,7 @@ public class WorksMetadataPluginTests
             WorksFixtures.FullSummary(), WorksFixtures.FullDocumentSummary()));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(WorksSchema.Metadata.Fields, field => field.Key == key));
+        Assert.All(result.Keys, key => Assert.Contains(key, WorksSchema.Metadata.PropertyKeys));
     }
 
     [Fact]
