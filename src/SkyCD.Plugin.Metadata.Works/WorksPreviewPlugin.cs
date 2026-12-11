@@ -25,9 +25,8 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
 {
     public string SourceId => WorksSchema.PreviewSchemaId;
     public string DisplayName => "Works Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -61,7 +60,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         // Checked before any read: with no rasterizer there is nothing to produce, so the source budget is
