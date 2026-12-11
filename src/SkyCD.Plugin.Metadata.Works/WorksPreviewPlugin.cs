@@ -118,7 +118,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
         }
         catch (Exception exception)
         {
-            throw new WorksDecodeException("the document structure could not be parsed", exception);
+            throw new WorksDocumentParseException(exception);
         }
     }
 }
