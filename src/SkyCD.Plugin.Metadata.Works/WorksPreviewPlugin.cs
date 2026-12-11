@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -23,13 +23,10 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// </remarks>
 public sealed class WorksPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => WorksSchema.PreviewSchemaId;
     public string DisplayName => "Works Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -55,13 +52,15 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(WorksSchema.Extensions, WorksSchema.ContentTypes, WorksSchema.Preview);
+    public IReadOnlyList<string> SupportedExtensions => WorksSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => WorksSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         // Checked before any read: with no rasterizer there is nothing to produce, so the source budget is
@@ -81,7 +80,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
             if (preview.EmbeddedImage is { Length: > 0 } image && preview.EmbeddedContentType is { } contentType)
             {
                 input.Progress?.Report(new MediaProgress(1));
-                properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(contentType, image);
+                properties[KnownPropertyKeys.Thumbnail] = image;
                 return MetadataGatheringResult.Success(SourceId);
             }
 
@@ -106,7 +105,7 @@ public sealed class WorksPreviewPlugin : IMetadataGatherer
                 return MetadataGatheringResult.Skip(SourceId);
             }
 
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
+            properties[KnownPropertyKeys.Thumbnail] = png;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WorksDecodeException

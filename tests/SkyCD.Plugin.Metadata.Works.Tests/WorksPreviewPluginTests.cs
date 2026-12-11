@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,15 +23,13 @@ public class WorksPreviewPluginTests
     private static readonly byte[] StubPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     [Fact]
-    public void Descriptor_ClaimsOnlyWorksSourcesAndAVersionedPreviewSchema()
+    public void Descriptor_ClaimsOnlyWorksSources()
     {
-        var descriptor = new WorksPreviewPlugin().Descriptor;
+        var descriptor = new WorksPreviewPlugin();
 
-        Assert.Equal([".wps"], descriptor.Extensions);
-        Assert.Equal(["application/vnd.ms-works"], descriptor.ContentTypes);
-        Assert.Equal("skycd.works.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal([".wps"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/vnd.ms-works"], descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -42,10 +40,10 @@ public class WorksPreviewPluginTests
 
         var result = await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/png", artifact.ContentType);
+        var artifact = Assert.IsType<byte[]>(result);
 
-        var bytes = artifact.Data.ToArray();
+
+        var bytes = artifact;
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, bytes[..8]);
 
         using var bitmap = SKBitmap.Decode(bytes);
@@ -96,9 +94,9 @@ public class WorksPreviewPluginTests
 
         var result = await PreviewAsync(WorksFixtures.Works4WithEmbeddedPreview(image), renderer);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/png", artifact.ContentType);
-        Assert.Equal(image, artifact.Data.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.Equal(image, artifact);
         Assert.Equal(0, renderer.CallCount);
     }
 
@@ -110,9 +108,9 @@ public class WorksPreviewPluginTests
 
         var result = await PreviewAsync(WorksFixtures.Works4WithEmbeddedPreview(image), renderer);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/jpeg", artifact.ContentType);
-        Assert.Equal(image, artifact.Data.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.Equal(image, artifact);
     }
 
     [Fact]
@@ -221,7 +219,7 @@ public class WorksPreviewPluginTests
 
         var result = await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.IsType<MediaPreviewArtifact>(result);
+        Assert.IsType<byte[]>(result);
         Assert.InRange(renderer.RenderedCharacters, 64, 80);
         Assert.Equal(80, renderer.MaxCharacters);
     }
@@ -241,7 +239,7 @@ public class WorksPreviewPluginTests
         Assert.All(progress.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] document, IWorksThumbnailRenderer renderer) =>
+    private static Task<byte[]?> PreviewAsync(byte[] document, IWorksThumbnailRenderer renderer) =>
         GetPreviewAsync(new WorksPreviewPlugin(WorksPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
     private sealed class StubRenderer(bool available, byte[]? image) : IWorksThumbnailRenderer
@@ -280,11 +278,11 @@ public class WorksPreviewPluginTests
         public void Report(MediaProgress value) => Values.Add(value.Fraction);
     }
 
-    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(WorksPreviewPlugin gatherer,
+    private static async Task<byte[]?> GetPreviewAsync(WorksPreviewPlugin gatherer,
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await WorksMetadataPluginTests.GatherAsync(gatherer, source, progress, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
 }

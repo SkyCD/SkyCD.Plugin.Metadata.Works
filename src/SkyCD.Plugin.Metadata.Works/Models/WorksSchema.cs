@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Works.Models;
 public static class WorksSchema
 {
     public const string MetadataSchemaId = "skycd.works.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.works.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string Storage = "Storage";
@@ -49,32 +47,4 @@ public static class WorksSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.ms-works"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(Storage),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Comments),
-        new MediaMetadataField(Template),
-        new MediaMetadataField(LastSavedBy),
-        new MediaMetadataField(RevisionNumber),
-        new MediaMetadataField(ApplicationName),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(Manager),
-        new MediaMetadataField(Company),
-        new MediaMetadataField(ContentStatus),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(CreatedAt),
-        new MediaMetadataField(ModifiedAt),
-        new MediaMetadataField(LastPrintedAt),
-        new MediaMetadataField(PageCount),
-        new MediaMetadataField(WordCount),
-        new MediaMetadataField(CharacterCount)
-    ]);
-
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
