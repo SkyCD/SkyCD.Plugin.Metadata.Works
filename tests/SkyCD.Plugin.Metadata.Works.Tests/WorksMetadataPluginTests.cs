@@ -239,7 +239,7 @@ public class WorksMetadataPluginTests
             _ => []
         };
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => ExtractAsync(document));
+        await Assert.ThrowsAnyAsync<WorksDecodeException>(() => ExtractAsync(document));
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public class WorksMetadataPluginTests
         var document = WorksFixtures.Works3(WorksFixtures.Text(2, "Broken chain"));
         document[512 + 512 + 128 + 116] = 0xFF;
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => ExtractAsync(document));
+        await Assert.ThrowsAnyAsync<WorksDecodeException>(() => ExtractAsync(document));
     }
 
     [Fact]

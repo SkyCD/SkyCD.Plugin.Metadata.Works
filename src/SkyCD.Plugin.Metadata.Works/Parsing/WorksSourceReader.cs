@@ -72,7 +72,7 @@ internal static class WorksSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new WorksDecodeException("the source ended before its reported length", exception);
+                throw new WorksTruncatedSourceException(exception);
             }
         }
         else
@@ -95,7 +95,7 @@ internal static class WorksSourceReader
         }
 
         if (bytes.Length == 0)
-            throw new WorksDecodeException("the source is empty");
+            throw new WorksEmptySourceException();
 
         return bytes;
     }
@@ -119,7 +119,7 @@ internal static class WorksSourceReader
         {
             if (mn0Length < MinimumFlatBytes || mn0.Length < 2 || mn0[1] != 0xFE || mn0[0] > 7)
             {
-                throw new WorksDecodeException("the MN0 stream does not begin with a Works header");
+                throw new WorksInvalidMn0HeaderException();
             }
 
             return ResolveCompoundVersion(mn0[0]);
@@ -129,7 +129,7 @@ internal static class WorksSourceReader
         {
             if (contentsLength < 7)
             {
-                throw new WorksDecodeException("the CONTENTS stream is truncated");
+                throw new WorksTruncatedContentsStreamException();
             }
 
             var magic = contents.AsSpan(0, 7);
@@ -143,7 +143,7 @@ internal static class WorksSourceReader
                 return "7/8";
             }
 
-            throw new WorksDecodeException("the CONTENTS stream does not begin with a Works chunk header");
+            throw new WorksInvalidContentsHeaderException();
         }
 
         // An encrypted Office document is an OLE wrapper with an EncryptionInfo stream and no readable body.
@@ -153,7 +153,7 @@ internal static class WorksSourceReader
                 "the compound document is wrapped in an encryption container");
         }
 
-        throw new WorksDecodeException("the compound document does not contain a Works document stream");
+        throw new WorksMissingWorksDocumentStreamException();
     }
 
     private static WorksSource ReadCompound(byte[] data, WorksPluginOptions options)
@@ -170,7 +170,7 @@ internal static class WorksSourceReader
     {
         if (data.Length < MinimumFlatBytes || !WorksDocument.HasFlatHeader(data))
         {
-            throw new WorksDecodeException("the source is not a Microsoft Works document");
+            throw new WorksUnsupportedDocumentException();
         }
 
         var formatVersion = data[0] < 4 ? "2" : "3";

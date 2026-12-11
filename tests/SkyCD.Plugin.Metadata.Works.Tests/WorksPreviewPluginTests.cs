@@ -167,7 +167,7 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.Works4WithDamagedBodyChain();
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class WorksPreviewPluginTests
     {
         var document = WorksFixtures.NotWorks();
 
-        await Assert.ThrowsAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<WorksDecodeException>(() => GetPreviewAsync(new WorksPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
