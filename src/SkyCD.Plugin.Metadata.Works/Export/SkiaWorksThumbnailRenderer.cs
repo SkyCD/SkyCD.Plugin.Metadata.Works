@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Imaging;
+using SkyCD.Media.Imaging;
 
 namespace SkyCD.Plugin.Metadata.Works.Export;
 
