@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -56,7 +57,7 @@ public sealed class WorksMetadataPlugin : IMetadataGatherer
 
     private readonly WorksPluginOptions options;
 
-    public WorksMetadataPlugin(ITranslationRegistry registry, WorksPluginOptions? options = null)
+    public WorksMetadataPlugin(ITranslationService registry, WorksPluginOptions? options = null)
     {
         this.options = options ?? WorksPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
