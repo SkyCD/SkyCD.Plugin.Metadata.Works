@@ -105,7 +105,3 @@ damaged.
 - Build and test:
   `dotnet build src/SkyCD.Plugin.Metadata.Works/SkyCD.Plugin.Metadata.Works.csproj -c Release` and
   `dotnet test tests/SkyCD.Plugin.Metadata.Works.Tests/SkyCD.Plugin.Metadata.Works.Tests.csproj -c Release`.
-
-## License
-
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
