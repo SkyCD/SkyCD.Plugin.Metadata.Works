@@ -158,7 +158,7 @@ internal static class WorksSourceReader
 
     private static WorksSource ReadCompound(byte[] data, WorksPluginOptions options)
     {
-        var compound = CompoundFile.Open(data);
+        using var compound = CompoundFile.Open(data);
         var formatVersion = DetectCompoundFormat(compound);
 
         return new WorksSource(data, "compound", formatVersion,
