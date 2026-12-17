@@ -5,10 +5,7 @@ exceptions:
         works:
           exceptions:
             works_authentication_required_exception: "Dokumentas apsaugotas slaptažodžiu."
-            works_damaged_compound_difat_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
-            works_damaged_compound_fat_list_exception: "Dokumento sudėtinio failo struktūra pažeista."
             works_damaged_compound_mini_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
-            works_damaged_compound_mini_stream_exception: "Dokumento sudėtinio failo struktūra pažeista."
             works_damaged_compound_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
             works_damaged_named_compound_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
             works_document_parse_exception: "Nepavyko nuskaityti dokumento."
@@ -19,8 +16,6 @@ exceptions:
             works_invalid_contents_header_exception: "Dokumento antraštė netinkama."
             works_invalid_mn0_header_exception: "Dokumento antraštė netinkama."
             works_missing_compound_directory_exception: "Trūksta būtinos dokumento dalies."
-            works_missing_compound_mini_fat_exception: "Trūksta būtinos dokumento dalies."
-            works_missing_compound_root_exception: "Trūksta būtinos dokumento dalies."
             works_missing_works_document_stream_exception: "Trūksta būtinos dokumento dalies."
             works_source_too_large_exception: "Dokumentas viršija palaikomą dydžio ribą."
             works_truncated_compound_document_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."

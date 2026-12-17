@@ -47,7 +47,7 @@ internal static class WorksPreviewSourceReader
             return new WorksPreviewSource(null, null, null, false, flat.Storage, flat.FormatVersion);
         }
 
-        var compound = CompoundFile.Open(buffer);
+        using var compound = CompoundFile.Open(buffer);
         var formatVersion = WorksSourceReader.DetectCompoundFormat(compound);
 
         var (image, contentType) = TryReadEmbeddedImage(compound, options);
