@@ -94,6 +94,12 @@ When a file cannot be read, SkyCD records the reason in your own language, for e
 document is protected, that it ended before all its data could be read, or that its structure is
 damaged.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [OpenMcdf](third-party-licenses/OpenMcdf) (MPL-2.0)
+
 ## Contributing
 
 - Report bugs and request features through
