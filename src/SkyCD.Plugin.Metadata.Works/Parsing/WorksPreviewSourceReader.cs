@@ -4,9 +4,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Works.Models;
-using SkyCD.Plugin.Metadata.Works.Parsing;
 
-namespace SkyCD.Plugin.Metadata.Works;
+namespace SkyCD.Plugin.Metadata.Works.Parsing;
 
 /// <summary>The bounded inputs a preview can publish, already read through the host's source.</summary>
 internal sealed record WorksPreviewSource(byte[]? EmbeddedImage, string? EmbeddedContentType, byte[]? TextBody,
