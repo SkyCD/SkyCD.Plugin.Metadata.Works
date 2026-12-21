@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Works.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Works.Models;
@@ -339,7 +339,7 @@ public class WorksMetadataPluginTests
         public void Report(MediaProgress value) => Values.Add(value.Fraction);
     }
 
-    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer,
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         using (source)

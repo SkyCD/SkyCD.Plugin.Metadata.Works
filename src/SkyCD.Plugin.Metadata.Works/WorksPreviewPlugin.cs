@@ -1,9 +1,9 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Works.Exceptions;
 using SkyCD.Plugin.Metadata.Works.Export;
 using SkyCD.Plugin.Metadata.Works.Models;
@@ -21,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// delegated to <see cref="IWorksThumbnailRenderer"/> so a missing rasterizer degrades to metadata only, and
 /// generation never changes or blocks metadata extraction. Encrypted documents are never decrypted.
 /// </remarks>
-public sealed class WorksPreviewPlugin : IMetadataGatherer
+public sealed class WorksPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => WorksSchema.PreviewSchemaId;
     public string DisplayName => "Works Preview";
