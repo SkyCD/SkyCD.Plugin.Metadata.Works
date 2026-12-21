@@ -1,11 +1,10 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Works.Exceptions;
 using SkyCD.Plugin.Metadata.Works.Models;
 using SkyCD.Plugin.Metadata.Works.Parsing;
@@ -22,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Works;
 /// rather than published as an empty string or zero, which keeps "unknown" distinguishable from "none".
 /// Password-protected documents are never decrypted, and no credential is requested, guessed or stored.
 /// </remarks>
-public sealed class WorksMetadataPlugin : IMetadataGatherer
+public sealed class WorksMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => WorksSchema.MetadataSchemaId;
     public string DisplayName => "Works Metadata";
